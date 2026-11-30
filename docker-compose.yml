@@ -1,0 +1,12 @@
+services:
+  si-biru:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"   # hanya lokal; diakses publik lewat Nginx/Caddy (HTTPS)
+    volumes:
+      - sibiru-data:/data
+
+volumes:
+  sibiru-data:
