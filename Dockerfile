@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
-COPY public ./public
+#COPY public ./public
 
 RUN mkdir -p /data && chown -R node:node /data
 USER node
