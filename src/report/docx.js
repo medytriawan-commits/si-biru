@@ -17,7 +17,7 @@ const FONT_KOP = 'Arial'; // kop laporan
 const SIZE = 22; // half-points → 11pt (sama dengan contoh)
 const TAB_POS = 2835; // posisi titik dua identitas (±1,97 inci, sama dengan contoh)
 const COLS = [5098, 4536]; // dxa, sama dengan dokumen contoh
-const MAX_W_PX = 198; // ±2,07 inci
+const MAX_W_PX = 216; // ±2,07 inci
 const MAX_H_PX = 216; // ±2,25 inci
 
 const border = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
