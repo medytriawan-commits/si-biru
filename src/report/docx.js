@@ -9,6 +9,7 @@ const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun,
   AlignmentType, WidthType, BorderStyle, VerticalAlign, HeightRule, TabStopType,
 } = require('docx');
+const sharp = require('sharp');
 const config = require('../config');
 const { paginate } = require('./data');
 
@@ -17,15 +18,24 @@ const FONT_KOP = 'Arial'; // kop laporan
 const SIZE = 22; // half-points → 11pt (sama dengan contoh)
 const TAB_POS = 2835; // posisi titik dua identitas (±1,97 inci, sama dengan contoh)
 const COLS = [5098, 4536]; // dxa, sama dengan dokumen contoh
-const MAX_W_PX = 216; // ±2,07 inci
-const MAX_H_PX = 216; // ±2,25 inci
+// ===== UKURAN FOTO DI WORD (ubah di sini) =====
+const FOTO_LEBAR_CM = 4;
+const FOTO_TINGGI_CM = 5;
+// ===============================================
+const CM_TO_PX = 96 / 2.54; // pustaka docx memakai piksel 96 dpi
+const FOTO_PX = { width: FOTO_LEBAR_CM * CM_TO_PX, height: FOTO_TINGGI_CM * CM_TO_PX };
+// Resolusi hasil potong: 300 dpi agar tetap tajam saat dicetak
+const FOTO_300DPI = { width: Math.round((FOTO_LEBAR_CM / 2.54) * 300), height: Math.round((FOTO_TINGGI_CM / 2.54) * 300) };
 
 const border = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
 const borders = { top: border, bottom: border, left: border, right: border };
 
-function fit(w, h) {
-  const s = Math.min(MAX_W_PX / w, MAX_H_PX / h);
-  return { width: Math.round(w * s), height: Math.round(h * s) };
+/** Memotong foto ke rasio lebar:tinggi yang ditentukan (bagian tengah dipertahankan), agar tidak gepeng. */
+async function potongFoto(file) {
+  return sharp(file)
+    .resize({ ...FOTO_300DPI, fit: 'cover', position: 'centre' })
+    .jpeg({ quality: 85 })
+    .toBuffer();
 }
 
 function kop(lap, pageBreakBefore) {
@@ -56,11 +66,10 @@ const cell = (width, children) => new TableCell({
 function fotoCell(foto, width) {
   const children = [];
   if (foto) {
-    const file = path.join(config.uploadDir, foto.file_name);
-    if (fs.existsSync(file)) {
+    if (foto.buf) {
       children.push(new Paragraph({
         alignment: AlignmentType.CENTER,
-        children: [new ImageRun({ type: 'jpg', data: fs.readFileSync(file), transformation: fit(foto.width, foto.height) })],
+        children: [new ImageRun({ type: 'jpg', data: foto.buf, transformation: FOTO_PX })],
       }));
     }
   }
@@ -110,6 +119,13 @@ function bagianLaporan(lap, isFirstInDoc) {
 
 /** Membuat Buffer .docx dari satu atau beberapa laporan (mis. satu kelompok). */
 async function buatDocx(daftarLaporan) {
+  // Siapkan semua foto: dipotong ke ukuran yang sama sebelum dimasukkan ke Word
+  for (const lap of daftarLaporan) {
+    for (const foto of lap.foto) {
+      const file = path.join(config.uploadDir, foto.file_name);
+      foto.buf = fs.existsSync(file) ? await potongFoto(file) : null;
+    }
+  }
   const children = [];
   daftarLaporan.forEach((lap, i) => children.push(...bagianLaporan(lap, i === 0)));
   // Word mewajibkan paragraf setelah tabel terakhir; dibuat 1pt agar tidak memicu halaman kosong.
