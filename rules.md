@@ -180,6 +180,20 @@ dan dibandingkan visual dengan file contoh.
 
 ---
 
+## 7a. Lembar Foto Penilaian Komponen Rumah & Keswadayaan
+
+Menu tersendiri; data penerima diambil langsung dari tabel `penerima` (sama dengan Ekspor Excel).
+Tambahan per penerima: Alamat KK, RT/RW, Kabupaten, Provinsi (`penilaian_kk`) dan 15 foto (`foto_penilaian`, satu per kotak).
+
+- **Ukuran foto cetak wajib tepat: lebar 4 cm × tinggi 5 cm** (1440000 × 1800000 EMU), semua foto sama.
+  Mode `penuh` (default) memotong tengah ke rasio 4:5; mode `utuh` menambah tepi putih. Foto tidak boleh gepeng.
+- A4 tegak, **2 halaman per penerima**, tabel 3 kolom. Halaman 1: kop, identitas, I. Rumah Eksisting (3 foto),
+  II. Komponen Rumah baris 1–2. Halaman 2: baris 3–4. Daftar kotak foto ada di `report/penilaian-slot.js`.
+- API: `GET /penilaian`, `GET/PUT /penilaian/:id`, `POST/GET/DELETE /penilaian/:id/foto/:slot`,
+  `GET /penilaian/:id/docx?mode=`, `GET /penilaian/docx?mode=&kelurahan_id=&semua=1`.
+
+---
+
 ## 8. API (semua di bawah `/api`, JSON, wajib login kecuali `/login`)
 
 | Method | Endpoint | Fungsi | Hak |

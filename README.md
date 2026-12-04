@@ -14,6 +14,8 @@ Aturan lengkap proyek ada di [`rules.md`](rules.md).
 - Unggah banyak foto sekaligus (drag & drop), isi keterangan material, atur urutan, hapus.
   Foto otomatis diputar sesuai EXIF dan dikompres (maks. 1600 px).
 - **Unduh Word** per penerima/tahap, atau **satu file per kelompok**.
+- **Lembar Foto Penilaian Komponen Rumah & Keswadayaan**: 15 kotak foto per penerima, unduh Word dengan
+  ukuran foto cetak seragam 4 cm × 5 cm (per penerima atau gabungan).
 - **Cetak** langsung dari browser (halaman A4 siap cetak / simpan PDF).
 - Ekspor seluruh data penerima ke Excel.
 

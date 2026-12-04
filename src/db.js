@@ -71,6 +71,26 @@ CREATE TABLE IF NOT EXISTS foto_material (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Lembar Foto Penilaian Komponen Rumah & Keswadayaan
+CREATE TABLE IF NOT EXISTS penilaian_kk (
+  penerima_id INTEGER PRIMARY KEY REFERENCES penerima(id) ON DELETE CASCADE,
+  alamat TEXT NOT NULL DEFAULT '',
+  rt_rw TEXT NOT NULL DEFAULT '',
+  kabupaten TEXT NOT NULL DEFAULT 'Pagar Alam',
+  provinsi TEXT NOT NULL DEFAULT 'SUMATERA SELATAN'
+);
+
+CREATE TABLE IF NOT EXISTS foto_penilaian (
+  id INTEGER PRIMARY KEY,
+  penerima_id INTEGER NOT NULL REFERENCES penerima(id) ON DELETE CASCADE,
+  slot TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (penerima_id, slot)
+);
+
 CREATE INDEX IF NOT EXISTS idx_penerima_kelompok ON penerima(kelompok_id);
 CREATE INDEX IF NOT EXISTS idx_foto_laporan ON foto_material(laporan_id, urutan);
 `);
