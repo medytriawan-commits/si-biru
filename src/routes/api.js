@@ -15,6 +15,7 @@ const { getLaporanLengkap } = require('../report/data');
 const { buatDocx } = require('../report/docx');
 const { renderPrint } = require('../report/print');
 const importRoutes = require('./import');
+const penilaianRoutes = require('./penilaian');
 
 const r = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -177,7 +178,9 @@ r.post('/penerima', (req, res) => res.status(201).json({ id: simpanPenerima(req.
 r.put('/penerima/:id', (req, res) => res.json({ id: simpanPenerima(req.body, id(req.params.id)) }));
 r.delete('/penerima/:id', requireAdmin, (req, res) => {
   const pid = id(req.params.id);
-  const files = db.prepare('SELECT f.file_name FROM foto_material f JOIN laporan l ON l.id = f.laporan_id WHERE l.penerima_id = ?').all(pid);
+  const files = db.prepare(`
+    SELECT f.file_name FROM foto_material f JOIN laporan l ON l.id = f.laporan_id WHERE l.penerima_id = ?
+    UNION ALL SELECT file_name FROM foto_penilaian WHERE penerima_id = ?`).all(pid, pid);
   db.prepare('DELETE FROM penerima WHERE id = ?').run(pid);
   files.forEach((f) => fs.rm(path.join(config.uploadDir, f.file_name), { force: true }, () => {}));
   res.json({ ok: true });
@@ -305,6 +308,9 @@ r.get('/kelompok/:id/cetak', (req, res) => {
 
 // ---------- Impor / ekspor Excel ----------
 r.use('/', importRoutes);
+
+// ---------- Lembar Foto Penilaian Komponen Rumah & Keswadayaan ----------
+r.use('/', penilaianRoutes);
 
 // ---------- Pengguna (admin) ----------
 r.get('/users', requireAdmin, (req, res) => res.json(db.prepare('SELECT id, username, nama, role, created_at FROM users ORDER BY id').all()));
