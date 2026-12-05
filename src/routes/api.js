@@ -16,6 +16,7 @@ const { buatDocx } = require('../report/docx');
 const { renderPrint } = require('../report/print');
 const importRoutes = require('./import');
 const penilaianRoutes = require('./penilaian');
+const lampiranRoutes = require('./lampiran');
 
 const r = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -180,7 +181,8 @@ r.delete('/penerima/:id', requireAdmin, (req, res) => {
   const pid = id(req.params.id);
   const files = db.prepare(`
     SELECT f.file_name FROM foto_material f JOIN laporan l ON l.id = f.laporan_id WHERE l.penerima_id = ?
-    UNION ALL SELECT file_name FROM foto_penilaian WHERE penerima_id = ?`).all(pid, pid);
+    UNION ALL SELECT file_name FROM foto_penilaian WHERE penerima_id = ?
+    UNION ALL SELECT file_name FROM foto_lampiran WHERE penerima_id = ?`).all(pid, pid, pid);
   db.prepare('DELETE FROM penerima WHERE id = ?').run(pid);
   files.forEach((f) => fs.rm(path.join(config.uploadDir, f.file_name), { force: true }, () => {}));
   res.json({ ok: true });
@@ -311,6 +313,9 @@ r.use('/', importRoutes);
 
 // ---------- Lembar Foto Penilaian Komponen Rumah & Keswadayaan ----------
 r.use('/', penilaianRoutes);
+
+// ---------- Lampiran Foto Surat Pernyataan Rumah Tidak Layak Huni ----------
+r.use('/', lampiranRoutes);
 
 // ---------- Pengguna (admin) ----------
 r.get('/users', requireAdmin, (req, res) => res.json(db.prepare('SELECT id, username, nama, role, created_at FROM users ORDER BY id').all()));

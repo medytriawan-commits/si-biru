@@ -91,6 +91,28 @@ CREATE TABLE IF NOT EXISTS foto_penilaian (
   UNIQUE (penerima_id, slot)
 );
 
+-- Lampiran Foto Surat Pernyataan Menempati Rumah Tidak Layak Huni dan Tanah
+CREATE TABLE IF NOT EXISTS lampiran_rtlh (
+  penerima_id INTEGER PRIMARY KEY REFERENCES penerima(id) ON DELETE CASCADE,
+  tempat_lahir TEXT NOT NULL DEFAULT '',
+  tanggal_lahir TEXT NOT NULL DEFAULT '',
+  pekerjaan TEXT NOT NULL DEFAULT '',
+  telepon TEXT NOT NULL DEFAULT '',
+  alamat TEXT NOT NULL DEFAULT '',
+  tanggal_surat TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS foto_lampiran (
+  id INTEGER PRIMARY KEY,
+  penerima_id INTEGER NOT NULL REFERENCES penerima(id) ON DELETE CASCADE,
+  slot TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (penerima_id, slot)
+);
+
 CREATE INDEX IF NOT EXISTS idx_penerima_kelompok ON penerima(kelompok_id);
 CREATE INDEX IF NOT EXISTS idx_foto_laporan ON foto_material(laporan_id, urutan);
 `);

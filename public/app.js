@@ -46,7 +46,7 @@ const confirmBox = async (msg) => (await modal('Konfirmasi', [{ type: 'info', la
 
 // ---------------- Layout ----------------
 const NAV = [
-  ['#/', 'Beranda'], ['#/penerima', 'Penerima Bantuan'], ['#/kelompok', 'Kelompok & Unduh'], ['#/penilaian', 'Lembar Foto Penilaian'],
+  ['#/', 'Beranda'], ['#/penerima', 'Penerima Bantuan'], ['#/kelompok', 'Kelompok & Unduh'], ['#/penilaian', 'Lembar Foto Penilaian'], ['#/lampiran', 'Lampiran Foto RTLH'],
   ['#/import', 'Impor Data'], ['#/master', 'Master Wilayah'], ['#/pengguna', 'Pengguna'],
 ];
 function shell(content) {
@@ -510,6 +510,104 @@ pages.penilaianIsi = async (params, pid) => {
   });
 };
 
+// ---- Lampiran Foto Surat Pernyataan Menempati Rumah Tidak Layak Huni dan Tanah ----
+const MODE_LAMPIRAN = [['penuh', 'Penuhi kotak (tepi foto terpotong)'], ['utuh', 'Foto utuh (ada tepi putih)']];
+function ambilModeLampiran() { try { return localStorage.getItem('modeLampiran') === 'utuh' ? 'utuh' : 'penuh'; } catch { return 'penuh'; } }
+function simpanModeLampiran(m) { try { localStorage.setItem('modeLampiran', m); } catch { /* abaikan */ } }
+const pilihModeLampiran = () => `<label class="row muted">Cetak foto <select id="mode">${MODE_LAMPIRAN.map(([v, l]) => `<option value="${v}" ${v === ambilModeLampiran() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+
+pages.lampiran = async (params) => {
+  const kelId = params.get('kelurahan_id') || '';
+  const [kelurahan, d] = await Promise.all([opsiKelurahan(), api(`/lampiran${kelId ? `?kelurahan_id=${kelId}` : ''}`)]);
+  const berfoto = d.rows.filter((p) => p.jumlah_foto).length;
+  const main = shell(`<div class="head"><div><h1>Lampiran Foto RTLH</h1><div class="muted">Surat Pernyataan Menempati Rumah Tidak Layak Huni dan Tanah · ${d.rows.length} penerima · ${berfoto} sudah berfoto</div></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <input id="cari" placeholder="Cari nama / NIK / BNBA / kelompok" style="flex:1;min-width:220px">
+        <select id="kel"><option value="">Semua kelurahan</option>${kelurahan.filter((k) => k.jumlah_kelompok).map((k) => `<option value="${k.id}" ${String(k.id) === kelId ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
+      </div>
+      <div class="row" style="margin-bottom:12px">${pilihModeLampiran()}
+        <button class="btn primary" id="gabung">Unduh Word gabungan (yang sudah berfoto)</button>
+        <button class="btn" id="semua">Unduh semua ${d.rows.length} penerima</button></div>
+      ${d.rows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>Nama</th><th>NIK</th><th>No. BNBA</th><th>Kelompok</th><th>Foto</th><th></th></tr></thead><tbody>
+        ${d.rows.map((p) => `<tr data-cari="${esc(`${p.nama} ${p.nik} ${p.nomor_bnba} ${p.kelompok}`.toLowerCase())}"><td><a href="#/lampiran/${p.id}"><b>${esc(p.nama)}</b></a></td><td class="mono">${esc(p.nik)}</td><td>${esc(p.nomor_bnba)}</td><td>${esc(p.kelompok)}</td>
+          <td><span class="badge ${p.jumlah_foto === d.totalSlot ? 'ok' : ''}">${p.jumlah_foto}/${d.totalSlot}</span></td>
+          <td style="text-align:right;white-space:nowrap"><a class="btn sm" href="#/lampiran/${p.id}">Isi Data &amp; Foto</a> <button class="btn sm primary" data-docx="${p.id}">Unduh Word</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">Belum ada data penerima. Tambahkan lewat menu Impor Data.</div>'}
+    </div>`);
+  $('#cari', main).oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    $$('[data-cari]', main).forEach((tr) => { tr.hidden = !tr.dataset.cari.includes(q); });
+  };
+  $('#kel', main).onchange = (e) => { location.hash = `#/lampiran${e.target.value ? `?kelurahan_id=${e.target.value}` : ''}`; };
+  $('#mode', main).onchange = (e) => simpanModeLampiran(e.target.value);
+  const qs = (extra = '') => `mode=${$('#mode', main).value}${kelId ? `&kelurahan_id=${kelId}` : ''}${extra}`;
+  $('#gabung', main).onclick = (e) => unduh(`/api/lampiran/docx?${qs()}`, e.target);
+  $('#semua', main).onclick = (e) => unduh(`/api/lampiran/docx?${qs('&semua=1')}`, e.target);
+  $$('[data-docx]', main).forEach((b) => (b.onclick = () => unduh(`/api/lampiran/${b.dataset.docx}/docx?mode=${$('#mode', main).value}`, b)));
+};
+
+pages.lampiranIsi = async (params, pid) => {
+  const { bagian, data: p } = await api(`/lampiran/${pid}`);
+  const total = bagian.reduce((n, b) => n + b.slot.length, 0);
+  const f = (label, name, max, ph = '', type = 'text') => `<label class="f">${label}<input name="${name}" type="${type}" value="${esc(p[name])}" ${max ? `maxlength="${max}"` : ''} placeholder="${ph}" autocomplete="off"></label>`;
+  const main = shell(`<div class="head"><div><div class="muted"><a href="#/lampiran">Lampiran Foto RTLH</a> › ${esc(p.kelompok)}</div><h1>${esc(p.nama)}</h1></div>
+      <div class="row">${pilihModeLampiran()}<button class="btn primary" id="unduh">Unduh Word</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Data penerima</h2><button class="btn sm" id="edit">Ubah nama / NIK / BNBA</button></div>
+      <p>Nama <b>${esc(p.nama)}</b> · NIK <b class="mono">${esc(p.nik)}</b><br><span class="muted">No. BNBA ${esc(p.nomor_bnba)} · Kel. ${esc(p.kelurahan)} · Kec. ${esc(p.kecamatan)}</span></p>
+      ${p.nik.endsWith('0') ? '<p class="warn">Periksa NIK ini dengan KTP/KK: digit terakhirnya 0, kemungkinan terpotong oleh Excel.</p>' : ''}
+      <form id="isian"><div class="fields duo">${f('Tempat lahir', 'tempat_lahir', 60, 'mis. Jawa Tengah')}${f(`Tanggal lahir${p.tanggal_lahir_dari_nik && p.tanggal_lahir ? ' (otomatis dari NIK, cocokkan dengan KTP)' : ''}`, 'tanggal_lahir', 0, '', 'date')}
+        ${f('Pekerjaan', 'pekerjaan', 60, 'mis. Petani')}${f('Nomor telepon', 'telepon', 20, 'kosongkan bila tidak ada')}
+        ${f('Alamat', 'alamat', 160, 'mis. Gang Serasan RT 003 RW 002')}${f('Tanggal surat (boleh kosong, ditulis tangan)', 'tanggal_surat', 0, '', 'date')}</div>
+        <button class="btn">Simpan data</button></form></div>
+    <div class="card"><h2>Foto (${Object.keys(p.foto).length}/${total})</h2>
+      <p class="muted">Klik kotak untuk memilih foto, atau seret foto ke kotaknya. Foto langsung tersimpan. Sebaiknya memotret dengan posisi HP mendatar.</p>
+      ${bagian.map((b) => `<h3>${esc(b.judul)}</h3>
+        <div class="slots lebar" style="grid-template-columns:repeat(${b.kolom},minmax(0,230px))">${b.slot.map(([kode, label]) => `<div class="slot" data-slot="${kode}"><b>${esc(label)}</b>
+          <button type="button" class="kotak" style="aspect-ratio:${b.foto.lebar} / ${b.foto.tinggi}" data-pilih>${p.foto[kode] ? `<img src="/api/lampiran/${p.id}/foto/${kode}?v=${encodeURIComponent(p.foto[kode].file_name)}" alt="${esc(label)}">` : '<span>+ Pilih foto</span>'}</button>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          ${p.foto[kode] ? '<button class="btn sm danger" data-del>Hapus</button>' : ''}</div>`).join('')}</div>`).join('')}
+    </div>`);
+  const pakaiMode = () => $$('.kotak img', main).forEach((img) => { img.style.objectFit = $('#mode', main).value === 'utuh' ? 'contain' : 'cover'; });
+  pakaiMode();
+  $('#mode', main).onchange = (e) => { simpanModeLampiran(e.target.value); pakaiMode(); };
+  // Tanggal lahir yang tidak diubah tetap dianggap "otomatis dari NIK" (ikut berubah bila NIK diperbaiki).
+  const tglAwal = $('[name=tanggal_lahir]', main).value;
+  const simpanIsian = () => {
+    const body = Object.fromEntries(new FormData($('#isian', main)));
+    if (p.tanggal_lahir_dari_nik && body.tanggal_lahir === tglAwal) body.tanggal_lahir = '';
+    return api(`/lampiran/${p.id}`, { method: 'PUT', body });
+  };
+  $('#isian', main).onsubmit = async (e) => { e.preventDefault(); try { await simpanIsian(); toast('Data tersimpan.'); await route(); } catch (err) { fail(err); } };
+  $('#edit', main).onclick = async () => { try { await simpanIsian(); await formPenerima(p); } catch (e) { fail(e); } };
+  $('#unduh', main).onclick = async (e) => {
+    const tombol = e.target;
+    try { await simpanIsian(); } catch (err) { return fail(err); }
+    return unduh(`/api/lampiran/${p.id}/docx?mode=${$('#mode', main).value}`, tombol);
+  };
+  // Muat ulang halaman tanpa kehilangan isian & posisi gulir.
+  const segarkan = async () => { const y = window.scrollY; await simpanIsian(); await route(); window.scrollTo(0, y); };
+  $$('.slot', main).forEach((box) => {
+    const input = $('input', box); const kotak = $('[data-pilih]', box);
+    const kirim = async (file) => {
+      if (!file) return;
+      const fd = new FormData(); fd.append('foto', file);
+      kotak.disabled = true; kotak.textContent = 'Mengunggah…';
+      try { await api(`/lampiran/${p.id}/foto/${box.dataset.slot}`, { method: 'POST', body: fd }); toast('Foto tersimpan.'); } catch (e) { fail(e); }
+      try { await segarkan(); } catch (e) { fail(e); }
+    };
+    kotak.onclick = () => input.click();
+    input.onchange = () => kirim(input.files[0]);
+    kotak.ondragover = (e) => { e.preventDefault(); kotak.classList.add('over'); };
+    kotak.ondragleave = () => kotak.classList.remove('over');
+    kotak.ondrop = (e) => { e.preventDefault(); kotak.classList.remove('over'); kirim(e.dataTransfer.files[0]); };
+    $('[data-del]', box)?.addEventListener('click', async () => {
+      if (!(await confirmBox('Hapus foto ini?'))) return;
+      try { await api(`/lampiran/${p.id}/foto/${box.dataset.slot}`, { method: 'DELETE' }); await segarkan(); } catch (e) { fail(e); }
+    });
+  });
+};
+
 // ---------------- Router ----------------
 async function route() {
   const [path, query] = (location.hash.slice(1) || '/').split('?');
@@ -525,6 +623,9 @@ async function route() {
     const n = path.match(/^\/penilaian\/(\d+)$/);
     if (n) return await pages.penilaianIsi(params, n[1]);
     if (path === '/penilaian') return await pages.penilaian(params);
+    const l = path.match(/^\/lampiran\/(\d+)$/);
+    if (l) return await pages.lampiranIsi(params, l[1]);
+    if (path === '/lampiran') return await pages.lampiran(params);
     await (pages[key] || pages.home)(params);
   } catch (e) { fail(e); }
 }
