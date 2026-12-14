@@ -152,14 +152,3 @@ async function buatDocxPenilaian(daftar, mode = 'penuh') {
 }
 
 module.exports = { buatDocxPenilaian, FOTO_CM };
-
-const doc = new Document({
-    creator: 'Si-Biru',
-    title: JUDUL,
-    styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-    sections,
-  });
-  return Packer.toBuffer(doc);
-}
-
-module.exports = { buatDocxPenilaian, FOTO_CM };
